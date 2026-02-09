@@ -1,0 +1,150 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+ 
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+ 
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+ 
+datasource db {
+  provider = "mysql"
+}
+ 
+enum Role {
+  CLIENT
+  ADMIN
+}
+ 
+enum Gender {
+  M
+  F
+  OTRO
+}
+ 
+enum OrderStatus {
+  PENDING
+  PAID
+  CANCELED
+  REFUNDED
+}
+
+enum ProductImageType {
+  MAIN
+  GALLERY
+}
+ 
+model User {
+  id String @id @default(cuid())
+  name String?
+  lastNamePaterno String?
+  lastNameMaterno String?
+  email String @unique
+  password String
+  role Role @default(CLIENT)
+  phone String?
+  birthDate DateTime?
+  gender Gender?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+ 
+  orders  Order[]
+  addresses Address[]
+}
+ 
+model Address {
+  id String @id @default(cuid())
+  userId String
+  street String
+  city String
+  state String
+  zipCode String
+ 
+  user User @relation(fields:[userId], references: [id])  
+}
+ 
+model Order {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields:[userId], references: [id])
+ 
+  status  OrderStatus @default(PENDING)
+  totalCents Int 
+  currency String @default("MXN")
+ 
+  stripeSessionId String? @unique
+  stripePymentId String? @unique
+ 
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Category{
+  id String @id @default(cuid())
+  name String @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  products Product[]
+}
+
+model Product {
+  id String @id @default(cuid())
+  title String
+  priceCents Int
+  description String?
+  currency String @default("MXN")
+  isActive Boolean @default(true)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  categoryId String?
+  category Category? @relation(fields: [categoryId], references: [id])
+
+  details ProductDetail?
+  certificates ProductCertificate[]
+  images ProductImage[]
+}
+
+model ProductDetail {
+  id String @id @default(cuid())
+  productId String @unique
+
+  fichaTecnica String?
+  infoColeccionista String?
+  cuidadosProduct String?
+
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model ProductCertificate {
+  id String @id @default(cuid())
+  productId String
+
+  title String
+  description String?
+
+  fileURL String? // pdf imagenes
+  issuedBy String?  //empresa, o marca que certifico
+  issuedAt DateTime?
+
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model ProductImage {
+  id String @id @default(cuid())
+  productId String
+
+  url String
+  alt String?
+  type ProductImageType @default(GALLERY)
+  sortOrder Int @default(0)
+
+  createdAt DateTime @default(now())
+  product Product @relation(fields: [productId], references: [id])
+
+  @@index([productId])
+} 
